@@ -1,0 +1,19 @@
+name: autonomous-dao
+
+default_ecosystem: ethereum
+
+ethereum:
+  default_network: local
+  local:
+    default_provider: test
+
+dependencies:
+  - name: OpenZeppelin
+    github: OpenZeppelin/openzeppelin-contracts
+    version: 5.0.0
+
+solidity:
+  version: 0.8.24
+  evm_version: paris
+  import_remapping:
+    - "@openzeppelin=OpenZeppelin/5.0.0"

@@ -17,12 +17,11 @@ def main():
 
     # 2) Deploy Timelock (2 day delay)
     min_delay = 2 * 24 * 60 * 60  # seconds
-    proposers: list[str] = []  # will grant to Governor below
-    # start with deployer as executor; we'll also open execution to anyone
+    proposers: list[str] = []  # grant to Governor below
     executors = [deployer.address]
     admin = deployer.address
 
-    # NOTE: Use our local wrapper so Ape exposes it under `project.*`
+    # Local wrapper so Ape exposes it under `project.*`
     timelock = deployer.deploy(
         project.Timelock,
         min_delay,
@@ -45,22 +44,14 @@ def main():
     EXECUTOR_ROLE = timelock.EXECUTOR_ROLE()
     ADMIN_ROLE    = timelock.DEFAULT_ADMIN_ROLE()
 
-    # Governor can queue proposals into Timelock
     timelock.grantRole(PROPOSER_ROLE, governor.address, sender=deployer)
-
-    # Anyone can execute once delay passes (grant role to zero address)
     timelock.grantRole(EXECUTOR_ROLE, "0x0000000000000000000000000000000000000000", sender=deployer)
-
-    # Drop deployer admin for safer governance
     timelock.revokeRole(ADMIN_ROLE, deployer.address, sender=deployer)
 
-    # 5) Distribute tokens for testing + delegate votes
+    # 5) Distribute tokens for testing (no delegate() calls here)
     accounts_to_fund = getattr(accounts, "test_accounts", [])[:5]
     for acc in accounts_to_fund:
         token.transfer(acc.address, 100_000 * 10**18, sender=deployer)
-        token.delegate(acc.address, sender=acc)
-
-    token.delegate(deployer.address, sender=deployer)
 
     print(
         f"\n📋 Deployment Summary:\n"

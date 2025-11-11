@@ -14,12 +14,15 @@ contract GovernanceToken is ERC20, ERC20Permit, ERC20Votes, Ownable {
         Ownable(msg.sender)
     {
         _mint(msg.sender, initialSupply);
+        // Give deployer voting power without needing an extra tx
+        _delegate(msg.sender, msg.sender);
     }
 
     function mint(address to, uint256 amount) external onlyOwner {
         _mint(to, amount);
     }
 
+    // Required by Solidity when combining ERC20 and ERC20Votes
     function _update(address from, address to, uint256 value)
         internal
         override(ERC20, ERC20Votes)
@@ -27,6 +30,7 @@ contract GovernanceToken is ERC20, ERC20Permit, ERC20Votes, Ownable {
         super._update(from, to, value);
     }
 
+    // OZ v5: override Nonces (not ERC20Votes)
     function nonces(address owner)
         public
         view

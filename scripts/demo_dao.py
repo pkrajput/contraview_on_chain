@@ -51,7 +51,6 @@ def main():
             dao_state,
         )
     except Exception:
-        # offline stub if OpenAI key/network not available
         ai_proposal = {
             "title": "Community Grants Fund",
             "description": "Transfer 50,000 tokens from the treasury to bootstrap ecosystem grants.",
@@ -79,8 +78,12 @@ def main():
         else "AI-generated community fund proposal (transfer 50,000 tokens to deployer)"
     )
 
-    tx = governor.propose(targets, values, calldatas, description, sender=deployer)
-    proposal_id = tx.return_value
+    # Propose (tx returns no value on-chain)
+    governor.propose(targets, values, calldatas, description, sender=deployer)
+
+    # Compute proposalId per OZ v5: hashProposal(..., keccak256(bytes(description)))
+    desc_hash = keccak(text=description)
+    proposal_id = governor.hashProposal(targets, values, calldatas, desc_hash)
     print(f"✅ Proposal created: #{proposal_id}")
 
     # Mine to start voting (votingDelay = 1 block)
@@ -97,7 +100,7 @@ def main():
         "values": values,
     }
     try:
-        recommendation1 = ai.voting_recommendation(proposal_id, proposal_data)
+        recommendation1 = ai.voting_recommendation(int(proposal_id), proposal_data)
         print(f"AI Recommendation for Voter 1:\n{recommendation1}\n")
     except Exception:
         print("AI Recommendation skipped (no API key / offline).")
@@ -106,13 +109,17 @@ def main():
     # Voting: 0 = Against, 1 = For, 2 = Abstain
     # ---------------------------------------------------------------------
     print("🗳️  Voting phase...")
-    governor.castVote(proposal_id, 1, sender=voter1)  # For
+    governor.castVote(int(proposal_id), 1, sender=deployer)
+    print("✅ Deployer voted FOR")
+
+    governor.castVote(int(proposal_id), 1, sender=voter1)
     print("✅ Voter 1 voted FOR")
-    governor.castVote(proposal_id, 1, sender=voter2)  # For
+
+    governor.castVote(int(proposal_id), 1, sender=voter2)
     print("✅ Voter 2 voted FOR")
 
     # Tally
-    votes = governor.proposalVotes(proposal_id)
+    votes = governor.proposalVotes(int(proposal_id))
     print(f"\nVote tally: Against={votes[0]} For={votes[1]} Abstain={votes[2]}")
 
     # ---------------------------------------------------------------------
@@ -121,13 +128,11 @@ def main():
     print("\n⏩ Fast forwarding voting period...")
     chain.mine(45_005)  # past voting period (GovernorSettings: 45,000)
 
-    state = governor.state(proposal_id)
+    state = governor.state(int(proposal_id))
     print(f"Proposal state: {state} (4=Succeeded)")
 
     if state == 4:
         print("\n⚡ Queueing proposal via Governor...")
-        desc_hash = keccak(text=description)  # bytes32
-
         governor.queue(targets, values, calldatas, desc_hash, sender=deployer)
 
         print("⏳ Waiting for timelock delay...")

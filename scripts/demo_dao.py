@@ -8,7 +8,7 @@ from eth_utils import keccak
 scripts_dir = Path(__file__).parent
 sys.path.insert(0, str(scripts_dir))
 
-from ape import accounts, project, chain
+from ape import accounts, chain
 from ai_proposal_agent import AIProposalAgent
 
 
